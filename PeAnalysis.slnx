@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="PeAnalysis/PeAnalysis.vcxproj" Id="4b52f85e-a834-4186-8a58-33714933fea8" />
+</Solution>
