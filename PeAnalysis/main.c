@@ -210,25 +210,25 @@ void rva_handle(PEInfo* ctx)                    //导入表处理函数
 	o = 0;
 	for (int i = 0;i < cx;i++)                  //循环申请动态内存空间
 	{
-		ImportDLL* s = &ctx->dlls[i];
-		s->func = malloc(fun_size[i] * sizeof(ImportFunc));    //循环为每个dll内的func分配（函数个数*ImportFunc结构大小）的动态内存空间
+		ImportDLL* sp = &ctx->dlls[i];
+		sp->func = malloc(fun_size[i] * sizeof(ImportFunc));    //循环为每个dll内的func分配（函数个数*ImportFunc结构大小）的动态内存空间
 	}
 	
 	ctx->dll_s = cx;
 	off = 0;
 	for (int i = 0;i < cx;i++)                      //上面得到的函数个数cx判断执行多少次
 	{
-		ImportDLL* s = &ctx->dlls[i];               //结构体指针每次指向ctx—>dlls结构体数组中的第[i]个结构体
+		ImportDLL* sp = &ctx->dlls[i];               //结构体指针每次指向ctx—>dlls结构体数组中的第[i]个结构体
 		b = rd32(ctx->buf, a + o + 12);             //o作为下一个函数的偏移
 		b = rva_convert(b, ctx);                     
-		memcpy(s->name, ctx->buf + b, MAX_NAME_LEN);       //获取dll名的字符串
+		memcpy(sp->name, ctx->buf + b, MAX_NAME_LEN);       //获取dll名的字符串
 
 		b = rd32(ctx->buf, a + o + 16);
 		b = rva_convert(b, ctx);
-		for (int i = 0;i < fun_size[off];i++)        //第二层循环（每次执行(结构指针*s)指向的是上一层的dll结构）         
+		for (int io = 0;io < fun_size[off];io++)        //第二层循环（每次执行(结构指针*s)指向的是上一层的dll结构）         
 		{                                            //fun_size[]中依次存放着每个dll内的函数个数   （off作为计数器）
-			ImportFunc* p = &s->func[i];             //创建结构指针指向上一层*s指向的结构体数组中的第[i]个结构体
-			p->RVA = rd64(ctx->buf, b + i * 8 - (pe32 * i * 4));
+			ImportFunc* p = &sp->func[io];             //创建结构指针指向上一层*s指向的结构体数组中的第[i]个结构体
+			p->RVA = rd64(ctx->buf, b + io * 8 - (pe32 * io * 4));
 			if (p->RVA & (pe32 ? 0x80000000ULL : 0x8000000000000000ULL))          //判断是否为符号导入
 			{
 				p->ordinal = (uint16_t)(p->RVA & 0xFFFF);   
@@ -240,7 +240,7 @@ void rva_handle(PEInfo* ctx)                    //导入表处理函数
 				memcpy(p->name, ctx->buf + rva_convert(p->RVA, ctx) + 2, MAX_NAME_LEN);       //获取函数名字符串
 			}  
 		}
-		s->func_s = fun_size[off];                   
+		sp->func_s = fun_size[off];                   
 		off++;
 		o = o + 20;
 	}
@@ -347,7 +347,7 @@ int main(int argc, char* argv[])
 		printf("\n");
 	}
 	
-	for (int i = 0;i < ctx.dll_s;i++)            //循环释放内存空间
+	for (uint32_t i = 0;i < ctx.dll_s;i++)            //循环释放内存空间
 	{
 		ImportDLL* pdll = &ctx.dlls[i];
 		free(pdll->func);
